@@ -3,7 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Session\TokenMismatchException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,9 +15,11 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // 419 Page Expired aayo bhane error nadekhaayera login ma pathaune
-        $exceptions->render(function (TokenMismatchException $e, $request) {
-            return redirect()->route('login')
-                ->withErrors(['login' => 'Page expired. Please login again.']);
+        // 419 Page Expired: error page nadekhaayera login ma pathaune
+        $exceptions->render(function (HttpException $e, $request) {
+            if ($e->getStatusCode() === 419) {
+                return redirect()->route('login')
+                    ->withErrors(['login' => 'Page expired. Please login again.']);
+            }
         });
     })->create();
