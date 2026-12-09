@@ -40,13 +40,39 @@
             <li class="nav-item"><a class="nav-link" href="{{ route('notices') }}"><i class="bi bi-bell me-2"></i>Notifications @if($unread)<span class="badge bg-danger ms-1">{{ $unread }}</span>@endif</a></li>
         </ul>
         <hr class="border-light opacity-25">
-        <div class="text-white-50 small mb-2">{{ auth()->user()->name }} <span class="badge bg-info text-dark">{{ auth()->user()->roleLabel() }}</span></div>
-        <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-sm btn-outline-light w-100">Logout</button></form>
+        <div class="text-white-50 small">v1.0</div>
     </aside>
     <div class="flex-grow-1">
-        <nav class="navbar navbar-light bg-white border-bottom px-3">
-            <button class="btn btn-outline-secondary d-lg-none" onclick="document.getElementById('sidebar').classList.toggle('show')"><i class="bi bi-list"></i></button>
-            <span class="navbar-text fw-semibold">@yield('title', 'Dashboard')</span>
+        <nav class="navbar navbar-light bg-white border-bottom px-3 d-flex justify-content-between">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-outline-secondary d-lg-none" onclick="document.getElementById('sidebar').classList.toggle('show')"><i class="bi bi-list"></i></button>
+                <span class="navbar-text fw-semibold">@yield('title', 'Dashboard')</span>
+            </div>
+            <div class="dropdown">
+                <button class="btn btn-light dropdown-toggle d-flex align-items-center gap-2" data-bs-toggle="dropdown">
+                    <i class="bi bi-person-circle fs-5"></i>
+                    <span class="d-none d-md-inline">{{ auth()->user()->name }}</span>
+                    <span class="badge bg-info text-dark">{{ auth()->user()->roleLabel() }}</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li class="px-3 py-2">
+                        <div class="fw-semibold">{{ auth()->user()->name }}</div>
+                        <div class="small text-muted">{{ auth()->user()->email }}</div>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" href="{{ route('dashboard') }}"><i class="bi bi-person me-2"></i>My Profile</a></li>
+                    <li><a class="dropdown-item" href="{{ route('notices') }}"><i class="bi bi-bell me-2"></i>Notifications @if($unread)<span class="badge bg-danger ms-1">{{ $unread }}</span>@endif</a></li>
+                    @if($role === 'super_admin')
+                        <li><a class="dropdown-item" href="{{ route('settings.index') }}"><i class="bi bi-gear me-2"></i>Preferences</a></li>
+                    @endif
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <form method="POST" action="{{ route('logout') }}">@csrf
+                            <button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Log out</button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
         </nav>
         <main class="p-4">
             @if(session('ok'))<div class="alert alert-success">{{ session('ok') }}</div>@endif
