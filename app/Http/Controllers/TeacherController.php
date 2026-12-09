@@ -37,9 +37,38 @@ class TeacherController extends Controller
             'date' => $date,
             'students' => $course->students()->orderBy('name')->get(),
             'materials' => $course->materials()->latest()->get(),
-            'assignments' => $course->assignments()->with(['submissions.user', 'submissions.attempts'])->latest()->get(),
+            'assignments' => $course->assignments()->with('submissions')->latest()->get(),
             'attendance' => Attendance::where('course_id', $course->id)->where('date', $date)->pluck('present', 'user_id'),
             'marks' => Mark::with('user')->where('course_id', $course->id)->latest()->get(),
+        ]);
+    }
+
+    public function createAssignment(Course $course)
+    {
+        $this->own($course);
+
+        return view('teacher_assignment_form', ['course' => $course, 'assignment' => null]);
+    }
+
+    public function editAssignment(Course $course, Assignment $assignment)
+    {
+        $this->own($course);
+        abort_unless($assignment->course_id === $course->id, 404);
+
+        return view('teacher_assignment_form', compact('course', 'assignment'));
+    }
+
+    public function reviewAssignment(Course $course, Assignment $assignment)
+    {
+        $this->own($course);
+        abort_unless($assignment->course_id === $course->id, 404);
+
+        $assignment->load(['submissions.user', 'submissions.attempts']);
+
+        return view('teacher_assignment_review', [
+            'course' => $course,
+            'assignment' => $assignment,
+            'students' => $course->students()->orderBy('name')->get(),
         ]);
     }
 
@@ -64,6 +93,7 @@ class TeacherController extends Controller
     {
         $this->own($course);
         $d = $this->validatedAssignment($r);
+        $d['max_attempts'] = 1;
         $attachment = $r->hasFile('attachment') ? $r->file('attachment')->store('assignments', 'local') : null;
         $assignment = Assignment::create($d + [
             'course_id' => $course->id,
@@ -75,7 +105,7 @@ class TeacherController extends Controller
             $this->notifyStudents($course, "New assignment in {$course->title}: {$assignment->title}");
         }
 
-        return back()->with('ok', $assignment->status === 'draft' ? 'Assignment saved as a draft.' : 'Assignment published.');
+        return redirect()->route('teacher.course', $course)->with('ok', $assignment->status === 'draft' ? 'Assignment saved as a draft.' : 'Assignment published.');
     }
 
     public function updateAssignment(Request $r, Course $course, Assignment $assignment)
@@ -85,6 +115,7 @@ class TeacherController extends Controller
 
         $editPrefix = 'edit_'.$assignment->id.'_';
         $d = $this->validatedAssignment($r, $editPrefix);
+        $d['max_attempts'] = $assignment->max_attempts;
         $highestGrade = $assignment->submissions()->max('grade');
         if ($highestGrade !== null && $d['points_possible'] < $highestGrade) {
             throw ValidationException::withMessages([$editPrefix.'points_possible' => 'Maximum points cannot be lower than a grade already returned.']);
@@ -115,7 +146,7 @@ class TeacherController extends Controller
             $this->notifyStudents($course, "Assignment updated in {$course->title}: {$assignment->title}. Review the current instructions and dates.");
         }
 
-        return back()->with('ok', 'Assignment updated.');
+        return redirect()->route('teacher.assignment.show', [$course, $assignment])->with('ok', 'Assignment updated.');
     }
 
     private function validatedAssignment(Request $r, string $prefix = ''): array
@@ -128,7 +159,6 @@ class TeacherController extends Controller
             'available_until' => 'nullable|date',
             'points_possible' => 'required|numeric|gt:0|max:100000',
             'submission_type' => 'required|in:text,file,both',
-            'max_attempts' => 'required|integer|min:1|max:20',
             'allow_late' => 'nullable|boolean',
             'status' => 'required|in:draft,published,closed',
             'attachment' => 'nullable|file|max:20480',

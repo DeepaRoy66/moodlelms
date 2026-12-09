@@ -57,7 +57,10 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
     Route::middleware(R::class . ':teacher')->prefix('teacher')->group(function () {
         Route::get('/courses/{course}', [TeacherController::class, 'course'])->name('teacher.course');
         Route::post('/courses/{course}/materials', [TeacherController::class, 'storeMaterial'])->name('teacher.material');
+        Route::get('/courses/{course}/assignments/create', [TeacherController::class, 'createAssignment'])->name('teacher.assignment.create');
         Route::post('/courses/{course}/assignments', [TeacherController::class, 'storeAssignment'])->name('teacher.assignment');
+        Route::get('/courses/{course}/assignments/{assignment}', [TeacherController::class, 'reviewAssignment'])->name('teacher.assignment.show');
+        Route::get('/courses/{course}/assignments/{assignment}/edit', [TeacherController::class, 'editAssignment'])->name('teacher.assignment.edit');
         Route::put('/courses/{course}/assignments/{assignment}', [TeacherController::class, 'updateAssignment'])->name('teacher.assignment.update');
         Route::post('/courses/{course}/attendance', [TeacherController::class, 'saveAttendance'])->name('teacher.attendance');
         Route::post('/courses/{course}/marks', [TeacherController::class, 'giveMarks'])->name('teacher.marks');
@@ -67,6 +70,7 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
     // Student
     Route::middleware(R::class . ':student')->prefix('student')->group(function () {
         Route::get('/courses/{course}', [StudentController::class, 'course'])->name('student.course');
+        Route::get('/assignments/{assignment}', [StudentController::class, 'assignment'])->name('student.assignment.show');
         Route::post('/assignments/{assignment}/submit', [StudentController::class, 'submit'])->name('student.submit');
     });
 });

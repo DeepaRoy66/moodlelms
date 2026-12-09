@@ -447,7 +447,7 @@
         });
 
         try {
-            const target = sessionStorage.getItem(key);
+            const target = window.location.hash || sessionStorage.getItem(key);
 
             const tab = target && Array.from(tabs).find(function (item) {
                 return item.getAttribute('data-bs-target') === target;

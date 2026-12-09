@@ -34,7 +34,7 @@ class StudentController extends Controller
                 $query->whereIn('status', ['published', 'closed'])
                     ->orWhereHas('submissions', fn ($submissions) => $submissions->where('user_id', $uid));
             })
-            ->with(['submissions' => fn ($query) => $query->where('user_id', $uid)->with('attempts')])
+            ->with(['submissions' => fn ($query) => $query->where('user_id', $uid)])
             ->latest()->get();
         $mine = $assignments->mapWithKeys(fn ($assignment) => [$assignment->id => $assignment->submissions->first()])->filter();
 
@@ -47,6 +47,16 @@ class StudentController extends Controller
             'attendance' => $att,
             'attPercent' => $att->count() ? round($att->where('present', true)->count() / $att->count() * 100) : 0,
         ]);
+    }
+
+    public function assignment(Assignment $assignment)
+    {
+        $this->enrolled($assignment->course);
+        $submission = Submission::where('assignment_id', $assignment->id)
+            ->where('user_id', auth()->id())->with('attempts')->first();
+        abort_if($assignment->status === 'draft' && !$submission, 404);
+
+        return view('student_assignment', compact('assignment', 'submission'));
     }
 
     public function submit(Request $r, Assignment $assignment)
