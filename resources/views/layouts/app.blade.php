@@ -5,47 +5,63 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Dashboard') - {{ \App\Models\Setting::get('site_name', 'Moodle Based LMS') }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        .sidebar { width: 260px; min-height: 100vh; background: #0b2a6b; }
+        .sidebar .nav-link { color: rgba(255,255,255,.85); border-radius: .5rem; margin: .15rem .5rem; }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { background: rgba(255,255,255,.12); color: #fff; }
+        .sidebar .brand { color: #fff; font-weight: 700; }
+        @media (max-width: 991.98px) { .sidebar { position: fixed; z-index: 1040; transform: translateX(-100%); transition: transform .25s; } .sidebar.show { transform: translateX(0); } }
+    </style>
     <script>
-        // Back thichda browser le purano page (purano token sahit) dekhayo bhane reload garne
-        window.addEventListener('pageshow', function (e) {
-            if (e.persisted) { window.location.reload(); }
-        });
+        window.addEventListener('pageshow', function (e) { if (e.persisted) { window.location.reload(); } });
     </script>
 </head>
 <body class="bg-light">
 @auth
 @php $role = auth()->user()->role; $unread = auth()->user()->notices()->where('is_read', false)->count(); @endphp
-<nav class="navbar navbar-expand-lg navbar-dark" style="background:#0b2a6b">
-    <div class="container">
-        <a class="navbar-brand fw-bold" href="{{ route('dashboard') }}">🎓 {{ \App\Models\Setting::get('site_name', 'Moodle Based LMS') }}</a>
-        <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
-        <div class="collapse navbar-collapse" id="nav">
-            <ul class="navbar-nav me-auto">
-                <li class="nav-item"><a class="nav-link" href="{{ route('dashboard') }}">Dashboard</a></li>
-                @if(in_array($role, ['super_admin','admin']))
-                    <li class="nav-item"><a class="nav-link" href="{{ route('users.index') }}">Users</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('courses.index') }}">Courses</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{{ route('enroll.index') }}">Enroll</a></li>
-                @endif
-                @if(in_array($role, ['super_admin','admin','teacher']))
-                    <li class="nav-item"><a class="nav-link" href="{{ route('reports') }}">Reports</a></li>
-                @endif
-                @if($role === 'super_admin')
-                    <li class="nav-item"><a class="nav-link" href="{{ route('settings.index') }}">System Settings</a></li>
-                @endif
-                <li class="nav-item"><a class="nav-link" href="{{ route('notices') }}">Notifications @if($unread)<span class="badge bg-danger">{{ $unread }}</span>@endif</a></li>
-            </ul>
-            <span class="navbar-text me-3">{{ auth()->user()->name }} <span class="badge bg-info text-dark">{{ auth()->user()->roleLabel() }}</span></span>
-            <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-sm btn-outline-light">Logout</button></form>
-        </div>
+<div class="d-flex">
+    <aside class="sidebar d-flex flex-column p-3" id="sidebar">
+        <a href="{{ route('dashboard') }}" class="brand d-flex align-items-center mb-3 text-decoration-none fs-5">🎓 {{ \App\Models\Setting::get('site_name', 'Moodle Based LMS') }}</a>
+        <hr class="border-light opacity-25">
+        <ul class="nav nav-pills flex-column mb-auto">
+            <li class="nav-item"><a class="nav-link" href="{{ route('dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
+            @if(in_array($role, ['super_admin','admin']))
+                <li class="nav-item"><a class="nav-link" href="{{ route('users.index') }}"><i class="bi bi-people me-2"></i>Users</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('courses.index') }}"><i class="bi bi-book me-2"></i>Courses</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ route('enroll.index') }}"><i class="bi bi-person-plus me-2"></i>Enroll</a></li>
+            @endif
+            @if(in_array($role, ['super_admin','admin','teacher']))
+                <li class="nav-item"><a class="nav-link" href="{{ route('reports') }}"><i class="bi bi-bar-chart me-2"></i>Reports</a></li>
+            @endif
+            @if($role === 'super_admin')
+                <li class="nav-item"><a class="nav-link" href="{{ route('settings.index') }}"><i class="bi bi-gear me-2"></i>System Settings</a></li>
+            @endif
+            <li class="nav-item"><a class="nav-link" href="{{ route('notices') }}"><i class="bi bi-bell me-2"></i>Notifications @if($unread)<span class="badge bg-danger ms-1">{{ $unread }}</span>@endif</a></li>
+        </ul>
+        <hr class="border-light opacity-25">
+        <div class="text-white-50 small mb-2">{{ auth()->user()->name }} <span class="badge bg-info text-dark">{{ auth()->user()->roleLabel() }}</span></div>
+        <form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-sm btn-outline-light w-100">Logout</button></form>
+    </aside>
+    <div class="flex-grow-1">
+        <nav class="navbar navbar-light bg-white border-bottom px-3">
+            <button class="btn btn-outline-secondary d-lg-none" onclick="document.getElementById('sidebar').classList.toggle('show')"><i class="bi bi-list"></i></button>
+            <span class="navbar-text fw-semibold">@yield('title', 'Dashboard')</span>
+        </nav>
+        <main class="p-4">
+            @if(session('ok'))<div class="alert alert-success">{{ session('ok') }}</div>@endif
+            @if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
+            @yield('content')
+        </main>
     </div>
-</nav>
-@endauth
+</div>
+@else
 <main class="container py-4">
     @if(session('ok'))<div class="alert alert-success">{{ session('ok') }}</div>@endif
     @if($errors->any())<div class="alert alert-danger"><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
     @yield('content')
 </main>
+@endauth
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
