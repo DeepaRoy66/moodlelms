@@ -23,6 +23,14 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
     Route::get('/notices', [DashboardController::class, 'notices'])->name('notices');
     Route::get('/reports', [DashboardController::class, 'reports'])
         ->name('reports')->middleware(R::class . ':super_admin,admin,teacher');
+    Route::get('/materials/{material}/file', [StudentController::class, 'downloadMaterial'])
+        ->name('materials.download')->middleware(R::class . ':teacher,student');
+    Route::get('/submissions/{submission}/file', [StudentController::class, 'downloadSubmission'])
+        ->name('submissions.download')->middleware(R::class . ':teacher,student');
+    Route::get('/submissions/{submission}/attempts/{attempt}/file', [StudentController::class, 'downloadAttempt'])
+        ->name('submissions.attempts.download')->middleware(R::class . ':teacher,student');
+    Route::get('/assignments/{assignment}/file', [StudentController::class, 'downloadAssignmentFile'])
+        ->name('assignments.download')->middleware(R::class . ':teacher,student');
 
     // Super Admin + Admin
     Route::middleware(R::class . ':super_admin,admin')->group(function () {
@@ -50,8 +58,10 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
         Route::get('/courses/{course}', [TeacherController::class, 'course'])->name('teacher.course');
         Route::post('/courses/{course}/materials', [TeacherController::class, 'storeMaterial'])->name('teacher.material');
         Route::post('/courses/{course}/assignments', [TeacherController::class, 'storeAssignment'])->name('teacher.assignment');
+        Route::put('/courses/{course}/assignments/{assignment}', [TeacherController::class, 'updateAssignment'])->name('teacher.assignment.update');
         Route::post('/courses/{course}/attendance', [TeacherController::class, 'saveAttendance'])->name('teacher.attendance');
         Route::post('/courses/{course}/marks', [TeacherController::class, 'giveMarks'])->name('teacher.marks');
+        Route::post('/submissions/{submission}/grade', [TeacherController::class, 'gradeSubmission'])->name('teacher.submissions.grade');
     });
 
     // Student

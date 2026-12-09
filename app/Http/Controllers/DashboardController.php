@@ -15,7 +15,7 @@ class DashboardController extends Controller
     {
         $u = auth()->user();
         $courses = in_array($u->role, ['teacher', 'student'])
-            ? $u->courses()->get()
+            ? $u->courses()->withCount(['assignments', 'materials', 'students'])->get()
             : Course::withCount('users')->get();
         return view('dashboard', compact('courses'));
     }

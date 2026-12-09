@@ -7,7 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 class Assignment extends Model
 {
     protected $guarded = [];
-    protected $casts = ['due_date' => 'date'];
+    protected $casts = [
+        'available_from' => 'date',
+        'due_date' => 'date',
+        'available_until' => 'date',
+        'allow_late' => 'boolean',
+    ];
 
     public function course()
     {
